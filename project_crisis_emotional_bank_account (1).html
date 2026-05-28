@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Crisis: Emotional Bank Account</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-pink: #FF00FF;
+            --neon-blue: #00FFFF;
+            --dark-bg: #0A0220;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-bg);
+            color: white;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .synth-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        /* Synthwave Grid Background */
+        .synthwave-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(180deg, #0A0220 0%, #1A0B2E 50%, #2A0845 100%);
+            z-index: -2;
+        }
+        .synthwave-grid {
+            position: fixed;
+            bottom: 0; left: 0; width: 100vw; height: 50vh;
+            background-image: 
+                linear-gradient(transparent 95%, rgba(0, 255, 255, 0.4) 100%),
+                linear-gradient(90deg, transparent 95%, rgba(0, 255, 255, 0.4) 100%);
+            background-size: 40px 40px;
+            transform: perspective(500px) rotateX(60deg) translateY(100px) translateZ(-200px);
+            animation: gridMove 2s linear infinite;
+            z-index: -1;
+        }
+        @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 40px; }
+        }
+
+        /* Neon Utilities */
+        .text-neon-pink { text-shadow: 0 0 5px var(--neon-pink), 0 0 10px var(--neon-pink); color: #fff; }
+        .text-neon-blue { text-shadow: 0 0 5px var(--neon-blue), 0 0 10px var(--neon-blue); color: #fff; }
+        
+        .btn-neon-pink {
+            background: transparent;
+            border: 2px solid var(--neon-pink);
+            color: white;
+            box-shadow: 0 0 10px var(--neon-pink), inset 0 0 10px var(--neon-pink);
+            transition: all 0.3s ease;
+        }
+        .btn-neon-pink:hover {
+            background: var(--neon-pink);
+            color: white;
+            box-shadow: 0 0 20px var(--neon-pink), inset 0 0 20px var(--neon-pink);
+        }
+
+        .btn-neon-blue {
+            background: transparent;
+            border: 2px solid var(--neon-blue);
+            color: white;
+            box-shadow: 0 0 10px var(--neon-blue), inset 0 0 10px var(--neon-blue);
+            transition: all 0.3s ease;
+        }
+        .btn-neon-blue:hover {
+            background: var(--neon-blue);
+            color: #0A0220;
+            box-shadow: 0 0 20px var(--neon-blue), inset 0 0 20px var(--neon-blue);
+        }
+
+        .card-glass {
+            background: rgba(20, 10, 40, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+        }
+        .progress-bar {
+            height: 100%;
+            transition: width 0.5s ease-in-out, background-color 0.5s;
+        }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease-in forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .feedback-pop {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 3rem; font-weight: bold; z-index: 100;
+            animation: popUp 1s forwards; pointer-events: none; opacity: 0;
+        }
+        @keyframes popUp {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+            50% { transform: translate(-50%, -80%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -100%) scale(1); }
+        }
+
+        /* Hide Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0A0220; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 3px; }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative pb-10">
+
+    <!-- Background -->
+    <div class="synthwave-bg"></div>
+    <div class="synthwave-grid"></div>
+
+    <!-- Audio Control -->
+    <button id="btn-audio" onclick="toggleAudio()" class="fixed bottom-4 right-4 z-50 card-glass px-4 py-2 rounded-full text-neon-blue hover:text-white transition flex items-center gap-2 border border-cyan-500 shadow-[0_0_10px_rgba(0,255,255,0.3)] hover:shadow-[0_0_15px_rgba(0,255,255,0.6)]">
+        <span id="bgm-text" class="synth-font text-xs uppercase font-bold tracking-wider">BGM: OFF</span>
+        <svg id="icon-sound-on" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M17.657 6.343a8 8 0 010 11.314M12 4v16m8-8H4"></path></svg>
+        <svg id="icon-sound-off" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clip-rule="evenodd"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path></svg>
+    </button>
+
+    <!-- App Container -->
+    <div id="app" class="w-full max-w-md mx-auto relative z-10 flex-1 flex flex-col">
+        
+        <!-- ==================== SCREEN: LOGIN ==================== -->
+        <div id="screen-login" class="flex-1 flex flex-col justify-center items-center p-6 fade-in">
+            <h1 class="text-4xl synth-font text-neon-pink text-center mb-2 uppercase tracking-wider">Project Crisis</h1>
+            <h2 class="text-xl text-neon-blue text-center mb-8">Emotional Bank Account</h2>
+            
+            <div class="card-glass p-6 rounded-xl w-full">
+                <p class="text-sm text-gray-300 mb-6 text-center">Silakan identifikasi diri Anda sebelum mengambil alih proyek.</p>
+                <input type="text" id="input-name" placeholder="Nama Lengkap" class="w-full bg-gray-900 border border-cyan-500 rounded p-3 mb-4 text-white focus:outline-none focus:border-pink-500 transition">
+                <input type="text" id="input-nik" placeholder="NIK" class="w-full bg-gray-900 border border-cyan-500 rounded p-3 mb-6 text-white focus:outline-none focus:border-pink-500 transition">
+                <button onclick="goToBriefing()" class="w-full btn-neon-blue synth-font py-3 rounded text-lg uppercase tracking-widest">Akses Diterima</button>
+            </div>
+            <div class="mt-8 text-xs text-gray-500 text-center">
+                Education & Training Dept. &copy; 2026
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN: BRIEFING ==================== -->
+        <div id="screen-briefing" class="flex-1 flex flex-col p-6 hidden fade-in">
+            <h2 class="text-3xl synth-font text-neon-blue mb-4 uppercase">Mission Briefing</h2>
+            <div class="card-glass p-5 rounded-xl mb-6 text-sm leading-relaxed space-y-4">
+                <p>Selamat datang, <span id="display-name" class="font-bold text-neon-pink"></span>. Anda baru saja ditunjuk sebagai Project Manager untuk sebuah proyek krusial berdurasi 5 hari (Senin-Jumat).</p>
+                <p class="text-yellow-400 font-bold border-l-4 border-yellow-400 pl-3">MENGAPA INI PENTING? (THE WHY)</p>
+                <p>Proyek hebat tidak hanya dibangun dengan kode dan laporan, tapi dengan <strong>Kepercayaan</strong>. Menurut Stephen Covey, setiap interaksi kita adalah "Transaksi" di Rekening Bank Emosi orang lain.</p>
+                <ul class="list-disc pl-5 text-gray-300">
+                    <li><strong class="text-green-400">Setoran (Deposit):</strong> Perilaku yang membangun relasi, rasa aman, dan toleransi.</li>
+                    <li><strong class="text-red-400">Tarikan (Withdrawal):</strong> Perilaku negatif yang merusak relasi dan komunikasi.</li>
+                </ul>
+                <p><strong>Misi Anda:</strong> Bertahan dari Senin hingga Kamis dengan melakukan pilihan instan (<span class="text-red-400 font-bold">10 Detik/pilihan!</span>). Kumpulkan Saldo Emosi yang tinggi dari 3 Stakeholder utama. Hari Jumat, krisis besar akan datang. Hanya saldo emosi yang tinggilah yang bisa menyelamatkan Anda.</p>
+            </div>
+            <button onclick="goToStakeholders()" class="w-full btn-neon-pink synth-font py-3 rounded text-lg uppercase tracking-widest mt-auto">Peta Stakeholder</button>
+        </div>
+
+        <!-- ==================== SCREEN: STAKEHOLDER MAPPING ==================== -->
+        <div id="screen-stakeholders" class="flex-1 flex flex-col p-6 hidden fade-in">
+            <h2 class="text-2xl synth-font text-neon-pink mb-2">Petakan Target Anda</h2>
+            <p class="text-sm text-gray-300 mb-6">Klik setiap profil untuk memahami ekspektasi mereka sebelum mulai bekerja.</p>
+            
+            <div class="space-y-4">
+                <!-- Boss -->
+                <div class="card-glass p-4 rounded-xl cursor-pointer hover:border-pink-500 transition" onclick="toggleProfile('prof-boss')">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full bg-purple-900 border-2 border-neon-blue flex items-center justify-center text-xl">👔</div>
+                            <h3 class="synth-font text-lg">Sang Bos</h3>
+                        </div>
+                        <span class="text-neon-blue text-2xl">+</span>
+                    </div>
+                    <div id="prof-boss" class="hidden mt-3 text-sm text-gray-300 border-t border-gray-700 pt-2">
+                        <strong>Ekspektasi:</strong> Transparansi, hasil cepat, tidak suka alasan.<br>
+                        <strong>Tips Setoran:</strong> Komunikasi asertif, berikan solusi, bukan masalah.
+                    </div>
+                </div>
+                <!-- Peer -->
+                <div class="card-glass p-4 rounded-xl cursor-pointer hover:border-pink-500 transition" onclick="toggleProfile('prof-peer')">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full bg-indigo-900 border-2 border-neon-blue flex items-center justify-center text-xl">🤝</div>
+                            <h3 class="synth-font text-lg">Rekan IT/Desain</h3>
+                        </div>
+                        <span class="text-neon-blue text-2xl">+</span>
+                    </div>
+                    <div id="prof-peer" class="hidden mt-3 text-sm text-gray-300 border-t border-gray-700 pt-2">
+                        <strong>Ekspektasi:</strong> Saling menghargai waktu, kolaborasi setara.<br>
+                        <strong>Tips Setoran:</strong> Tunjukkan empati, tawarkan bantuan, jangan melempar kesalahan.
+                    </div>
+                </div>
+                <!-- Team -->
+                <div class="card-glass p-4 rounded-xl cursor-pointer hover:border-pink-500 transition" onclick="toggleProfile('prof-team')">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full bg-blue-900 border-2 border-neon-blue flex items-center justify-center text-xl">👥</div>
+                            <h3 class="synth-font text-lg">Anak Buah</h3>
+                        </div>
+                        <span class="text-neon-blue text-2xl">+</span>
+                    </div>
+                    <div id="prof-team" class="hidden mt-3 text-sm text-gray-300 border-t border-gray-700 pt-2">
+                        <strong>Ekspektasi:</strong> Bimbingan, rasa aman, apresiasi.<br>
+                        <strong>Tips Setoran:</strong> Dengarkan keluhan, apresiasi pencapaian kecil, jangan menegur di depan umum.
+                    </div>
+                </div>
+            </div>
+
+            <button id="btn-start-game" onclick="startGame()" class="w-full btn-neon-blue synth-font py-3 rounded text-lg uppercase tracking-widest mt-8 opacity-50 cursor-not-allowed" disabled>Mulai Proyek (Senin)</button>
+        </div>
+
+        <!-- ==================== SCREEN: GAMEPLAY ==================== -->
+        <div id="screen-game" class="flex-1 flex flex-col hidden fade-in w-full">
+            <!-- HUD (Sticky Top) -->
+            <div class="sticky top-0 z-40 bg-[#0A0220] pt-4 pb-2 px-4 border-b border-cyan-800 shadow-lg shadow-cyan-900/20">
+                <div class="flex justify-between items-center mb-2">
+                    <span id="hud-day" class="synth-font text-neon-pink text-xl">HARI: SENIN</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-400">PROGRESS</span>
+                        <div class="w-20 h-2 bg-gray-800 rounded overflow-hidden">
+                            <div id="game-progress" class="h-full bg-neon-blue" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Balances -->
+                <div class="grid grid-cols-3 gap-2 text-center text-xs synth-font">
+                    <div class="card-glass p-1 rounded border-t-2 border-purple-500">
+                        <div class="text-gray-400">BOS</div>
+                        <div class="progress-container h-2 mt-1">
+                            <div id="bar-boss" class="progress-bar bg-purple-500" style="width: 50%"></div>
+                        </div>
+                    </div>
+                    <div class="card-glass p-1 rounded border-t-2 border-indigo-500">
+                        <div class="text-gray-400">REKAN</div>
+                        <div class="progress-container h-2 mt-1">
+                            <div id="bar-peer" class="progress-bar bg-indigo-500" style="width: 50%"></div>
+                        </div>
+                    </div>
+                    <div class="card-glass p-1 rounded border-t-2 border-blue-500">
+                        <div class="text-gray-400">TIM</div>
+                        <div class="progress-container h-2 mt-1">
+                            <div id="bar-team" class="progress-bar bg-blue-500" style="width: 50%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="flex-1 p-4 flex flex-col justify-center relative">
+                <!-- Visual Feedback Popup -->
+                <div id="visual-feedback" class="feedback-pop"></div>
+
+                <div class="card-glass p-6 rounded-xl relative overflow-hidden mb-6">
+                    <!-- Timer Bar -->
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gray-800">
+                        <div id="timer-bar" class="h-full bg-red-500 w-full transition-all duration-1000 linear"></div>
+                    </div>
+                    <div class="absolute top-2 right-4 synth-font text-2xl" id="timer-text">10</div>
+                    
+                    <div class="text-sm text-neon-blue mb-1 uppercase tracking-widest mt-4" id="q-stakeholder">Target: TIM</div>
+                    <h3 class="text-lg font-semibold mb-6" id="q-context">Anak buah telat mengumpulkan draft awal.</h3>
+                    
+                    <div id="options-container" class="space-y-3">
+                        <!-- Options injected here via JS -->
+                    </div>
+                </div>
+
+                <!-- Badges Notification (Overlay) -->
+                <div id="badge-notification" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-yellow-500 text-black px-4 py-2 rounded-full font-bold shadow-lg shadow-yellow-500/50 transition-all duration-500 opacity-0 translate-y-[-20px] pointer-events-none z-50 flex items-center gap-2">
+                    🏆 <span id="badge-text">Badge Unlocked!</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN: FRIDAY CRISIS ==================== -->
+        <div id="screen-crisis" class="flex-1 flex flex-col justify-center p-6 hidden fade-in">
+            <h1 class="text-4xl synth-font text-red-500 text-center mb-4 shake">⚠️ KRISIS JUMAT ⚠️</h1>
+            <div class="card-glass p-6 rounded-xl border-red-500 shadow-lg shadow-red-500/30">
+                <p class="mb-4 text-lg text-center font-semibold">SERVER DATABASE UTAMA CRASH! 100% Data Proyek Corrupt!</p>
+                <p class="text-sm text-gray-300 mb-6 text-center">Menghitung Saldo Emosional Anda untuk melihat respon Stakeholder...</p>
+                
+                <div class="space-y-4" id="crisis-calculation">
+                    <div class="flex justify-between border-b border-gray-700 pb-2"><span>Saldo Bos:</span> <span id="cris-boss" class="synth-font">0</span></div>
+                    <div class="flex justify-between border-b border-gray-700 pb-2"><span>Saldo Rekan:</span> <span id="cris-peer" class="synth-font">0</span></div>
+                    <div class="flex justify-between border-b border-gray-700 pb-2"><span>Saldo Tim:</span> <span id="cris-team" class="synth-font">0</span></div>
+                    <div class="flex justify-between font-bold text-neon-blue pt-2 text-xl"><span>TOTAL SALDO:</span> <span id="cris-total" class="synth-font">0</span></div>
+                </div>
+
+                <div id="crisis-result-narrative" class="mt-6 p-4 rounded bg-gray-900 border hidden">
+                    <!-- Narrative injected via JS -->
+                </div>
+            </div>
+            <button id="btn-debrief" onclick="goToDebrief()" class="w-full btn-neon-pink synth-font py-3 rounded text-lg uppercase tracking-widest mt-8 hidden">Lihat Rapor Detail</button>
+        </div>
+
+        <!-- ==================== SCREEN: DEBRIEF ==================== -->
+        <div id="screen-debrief" class="flex-1 flex flex-col p-6 hidden fade-in overflow-y-auto">
+            <h2 class="text-3xl synth-font text-neon-blue text-center mb-2 uppercase">Post-Action Debrief</h2>
+            <p class="text-center text-sm text-gray-400 mb-6" id="debrief-subtitle"></p>
+
+            <div class="card-glass p-4 rounded-xl mb-6">
+                <h3 class="synth-font text-lg text-yellow-400 mb-2 border-b border-gray-700 pb-2">🏆 Lencana Anda</h3>
+                <div id="badges-container" class="flex flex-wrap gap-2">
+                    <!-- Badges injected -->
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-8" id="history-container">
+                <!-- History injected via JS -->
+            </div>
+
+            <button onclick="location.reload()" class="w-full btn-neon-blue synth-font py-3 rounded text-lg uppercase tracking-widest mb-10">Mainkan Ulang</button>
+        </div>
+
+    </div>
+
+    <!-- GAME LOGIC & AUDIO ENGINE -->
+    <script>
+        /* ==================== 1. STATE MANAGEMENT ==================== */
+        const state = {
+            name: '',
+            nik: '',
+            balances: { boss: 40, peer: 40, team: 40 }, // Start neutral
+            currentQuestion: 0,
+            score: 0,
+            timer: 10,
+            timerInterval: null,
+            history: [],
+            badges: [],
+            profilesViewed: 0
+        };
+
+        /* ==================== 2. DATA / KONTEN SOAL ==================== */
+        const questions = [
+            // SENIN
+            {
+                day: "SENIN", stakeholder: "TIM", target: "team",
+                context: "Anak buah telat mengumpulkan draft awal proyek yang akan direview siang ini.",
+                options: [
+                    { text: "Tanya apa kendalanya dan tawarkan bantuan prioritas.", type: "deposit", points: 15, feedback: "Setoran! Empati membangun rasa aman bagi tim." },
+                    { text: "Marah di grup chat departemen agar dia jera.", type: "withdrawal", points: -20, feedback: "Tarikan! Menegur di depan umum menghancurkan trust." }
+                ]
+            },
+            {
+                day: "SENIN", stakeholder: "BOS", target: "boss",
+                context: "Bos meminta revisi scope mendadak yang hampir mustahil selesai dalam sehari.",
+                options: [
+                    { text: "Iya-kan saja di depannya, lalu menggerutu dan menyalahkan keadaan di belakang.", type: "withdrawal", points: -20, feedback: "Tarikan! Sikap pasif-agresif tidak memecahkan masalah." },
+                    { text: "Diskusi transparan soal timeline, tawarkan 2 opsi prioritas yang masuk akal.", type: "deposit", points: 15, feedback: "Setoran! Bos menyukai transparansi dan solusi asertif." }
+                ]
+            },
+            // SELASA
+            {
+                day: "SELASA", stakeholder: "REKAN", target: "peer",
+                context: "Tim IT belum memberikan akses server padahal Anda butuh sekarang.",
+                options: [
+                    { text: "CC Bos besar di email komplain resmi agar IT bergerak cepat.", type: "withdrawal", points: -25, feedback: "Tarikan ekstrim! Ini disebut 'bypassing' yang merusak relasi antar tim." },
+                    { text: "Hampiri mejanya, bawa kopi, dan tanyakan baik-baik status antrean tiket Anda.", type: "deposit", points: 20, feedback: "Setoran! Pendekatan personal mencairkan birokrasi." }
+                ]
+            },
+            {
+                day: "SELASA", stakeholder: "TIM", target: "team",
+                context: "Anggota tim terlihat sangat kelelahan dan melakukan typo fatal di laporan.",
+                options: [
+                    { text: "Ajak ngobrol personal, tawarkan dia istirahat 1 jam sebelum merevisi.", type: "deposit", points: 15, feedback: "Setoran! Memahami kondisi manusiawi menjaga loyalitas jangka panjang." },
+                    { text: "Tegur keras karena kelalaian kecil bisa berakibat fatal.", type: "withdrawal", points: -15, feedback: "Tarikan! Tidak ada empati saat tim sedang 'burnout'." }
+                ]
+            },
+            {
+                day: "SELASA", stakeholder: "BOS", target: "boss",
+                context: "Bos membatalkan meeting 1-on-1 secara sepihak untuk ke-3 kalinya minggu ini.",
+                options: [
+                    { text: "Buat status sindiran halus di LinkedIn/Medsos tentang pemimpin yang buruk.", type: "withdrawal", points: -30, feedback: "Tarikan! Sangat tidak profesional dan merusak integritas Anda." },
+                    { text: "Reschedule dengan sopan dan kirimkan update progres via pelaporan email.", type: "deposit", points: 10, feedback: "Setoran! Memahami kesibukan pimpinan dan tetap proaktif." }
+                ]
+            },
+            // RABU
+            {
+                day: "RABU", stakeholder: "REKAN", target: "peer",
+                context: "Rekan kerja (Desainer) tak sengaja menumpahkan kopi ke dokumen fisik cetak Anda.",
+                options: [
+                    { text: "Tenangkan dia, bilang 'Tidak apa-apa, saya bisa print ulang. Aman.'", type: "deposit", points: 20, feedback: "Setoran! Memaafkan kesalahan kecil menabung simpati besar." },
+                    { text: "Bentak dia karena ceroboh dan tidak melihat jalan.", type: "withdrawal", points: -20, feedback: "Tarikan! Reaksi berlebihan merusak kenyamanan bekerja." }
+                ]
+            },
+            {
+                day: "RABU", stakeholder: "TIM", target: "team",
+                context: "Anak buah (junior) mengkoreksi kesalahan fatal yang ANDA buat di struktur data.",
+                options: [
+                    { text: "Defensif, cari alasan bahwa itu memang strategi untuk menguji mereka.", type: "withdrawal", points: -20, feedback: "Tarikan! Ego atasan yang tidak mau salah mematikan inisiatif tim." },
+                    { text: "Ucapkan terima kasih di depan tim, puji ketelitiannya menyelamatkan proyek.", type: "deposit", points: 20, feedback: "Setoran! Kerendahan hati atasan menumbuhkan respect sejati." }
+                ]
+            },
+            {
+                day: "RABU", stakeholder: "BOS", target: "boss",
+                context: "Saat presentasi gabungan, Bos salah menyebut nama Anda berulang kali di depan klien.",
+                options: [
+                    { text: "Biarkan saja, tetap senyum, yang penting konteks proyek tersampaikan baik ke klien.", type: "deposit", points: 15, feedback: "Setoran! Menjaga muka Bos di depan klien adalah prioritas utama." },
+                    { text: "Potong presentasinya dan koreksi namanya dengan nada ketus.", type: "withdrawal", points: -25, feedback: "Tarikan! Mempermalukan atasan di depan umum adalah kesalahan fatal." }
+                ]
+            },
+            // KAMIS
+            {
+                day: "KAMIS", stakeholder: "REKAN", target: "peer",
+                context: "Tim departemen lain butuh masukan data segera, tapi Anda sedang sangat sibuk menyusun laporan final.",
+                options: [
+                    { text: "Abaikan pesannya sampai besok dengan alasan sibuk.", type: "withdrawal", points: -15, feedback: "Tarikan! Mengabaikan kebutuhan rekan membuat Anda akan diabaikan nanti." },
+                    { text: "Beri tahu Anda sibuk, tapi sediakan waktu 5 menit fokus penuh untuk membantu secepatnya.", type: "deposit", points: 15, feedback: "Setoran! Membantu di saat sempit dinilai sangat tinggi oleh rekan." }
+                ]
+            },
+            {
+                day: "KAMIS", stakeholder: "TIM", target: "team",
+                context: "Tim berhasil menyelesaikan milestone pra-rilis lebih cepat dari jadwal.",
+                options: [
+                    { text: "Anggap itu hal biasa, memang itu yang tertulis di kontrak kerja.", type: "withdrawal", points: -10, feedback: "Tarikan halus. Mengabaikan keberhasilan memadamkan semangat." },
+                    { text: "Traktir pizza kecil-kecilan dan sebutkan apresiasi spesifik atas kerja keras mereka.", type: "deposit", points: 20, feedback: "Setoran! Perayaan kecil memberi energi besar untuk hari Jumat." }
+                ]
+            }
+        ];
+
+        /* ==================== 3. AUDIO ENGINE (Web Audio API) ==================== */
+        let audioCtx = null;
+        let isMuted = true;
+        let bgmOscillator = null;
+        let bgmGain = null;
+        let bgmInterval = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleAudio() {
+            initAudio();
+            isMuted = !isMuted;
+            document.getElementById('icon-sound-off').classList.toggle('hidden');
+            document.getElementById('icon-sound-on').classList.toggle('hidden');
+            document.getElementById('bgm-text').textContent = isMuted ? "BGM: OFF" : "BGM: ON";
+            
+            if (!isMuted) {
+                playBGM();
+            } else {
+                stopBGM();
+            }
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            if (isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function sfxClick() { playTone(400, 'sine', 0.1, 0.05); }
+        function sfxTick() { playTone(800, 'square', 0.05, 0.02); }
+        function sfxDeposit() { 
+            playTone(600, 'sine', 0.1, 0.1); 
+            setTimeout(() => playTone(900, 'sine', 0.2, 0.1), 100);
+            setTimeout(() => playTone(1200, 'sine', 0.3, 0.1), 200);
+        }
+        function sfxWithdrawal() {
+            playTone(200, 'sawtooth', 0.3, 0.1);
+            setTimeout(() => playTone(150, 'sawtooth', 0.4, 0.1), 100);
+        }
+        function sfxWin() {
+            [400, 500, 600, 800, 1000].forEach((freq, i) => {
+                setTimeout(() => playTone(freq, 'sine', 0.3, 0.1), i * 150);
+            });
+        }
+        function sfxLose() {
+            [300, 250, 200, 150].forEach((freq, i) => {
+                setTimeout(() => playTone(freq, 'sawtooth', 0.4, 0.1), i * 200);
+            });
+        }
+
+        // Procedural Synthwave BGM Loop
+        const notes = [220, 261.63, 329.63, 261.63, 220, 164.81, 196.00, 261.63]; // A minor arpeggio
+        let noteIndex = 0;
+        function playBGM() {
+            if(bgmInterval) return;
+            bgmInterval = setInterval(() => {
+                if(isMuted) return;
+                // Bass pulse
+                if(noteIndex % 2 === 0) playTone(55, 'square', 0.4, 0.1); // Volume dinaikkan
+                // Arp
+                playTone(notes[noteIndex], 'sawtooth', 0.2, 0.08); // Volume dinaikkan
+                noteIndex = (noteIndex + 1) % notes.length;
+            }, 250); // 120 BPM 8th notes
+        }
+        function stopBGM() {
+            clearInterval(bgmInterval);
+            bgmInterval = null;
+        }
+
+        /* ==================== 4. UI NAVIGATION & LOGIC ==================== */
+        function showScreen(screenId) {
+            document.querySelectorAll('#app > div').forEach(div => {
+                if(div.id.startsWith('screen-')) div.classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function goToBriefing() {
+            sfxClick();
+            const name = document.getElementById('input-name').value.trim();
+            const nik = document.getElementById('input-nik').value.trim();
+            if(!name || !nik) {
+                alert("Mohon masukkan Nama dan NIK.");
+                return;
+            }
+            state.name = name;
+            state.nik = nik;
+            document.getElementById('display-name').textContent = name;
+            
+            // Auto-start BGM pada interaksi pertama (Login)
+            if (isMuted) {
+                toggleAudio();
+            }
+            
+            showScreen('screen-briefing');
+        }
+
+        function goToStakeholders() {
+            sfxClick();
+            showScreen('screen-stakeholders');
+        }
+
+        function toggleProfile(id) {
+            sfxClick();
+            const el = document.getElementById(id);
+            if(el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                state.profilesViewed++;
+                if(state.profilesViewed >= 3) {
+                    const btn = document.getElementById('btn-start-game');
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            }
+        }
+
+        /* ==================== 5. CORE GAMEPLAY ==================== */
+        function startGame() {
+            sfxClick();
+            showScreen('screen-game');
+            updateHUD();
+            renderQuestion();
+        }
+
+        function updateHUD() {
+            // Update Bars
+            ['boss', 'peer', 'team'].forEach(t => {
+                let val = state.balances[t];
+                val = Math.max(0, Math.min(100, val)); // clamp 0-100
+                const bar = document.getElementById(`bar-${t}`);
+                bar.style.width = `${val}%`;
+                // Color change based on level
+                bar.className = `progress-bar ${val < 30 ? 'bg-red-500' : val > 70 ? 'bg-green-400' : 
+                    (t==='boss' ? 'bg-purple-500' : t==='peer' ? 'bg-indigo-500' : 'bg-blue-500')}`;
+            });
+
+            // Overall Progress
+            const progressPct = (state.currentQuestion / questions.length) * 100;
+            document.getElementById('game-progress').style.width = `${progressPct}%`;
+        }
+
+        function renderQuestion() {
+            const q = questions[state.currentQuestion];
+            document.getElementById('hud-day').textContent = `HARI: ${q.day}`;
+            document.getElementById('q-stakeholder').textContent = `Target Interaksi: ${q.stakeholder}`;
+            document.getElementById('q-context').textContent = q.context;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            // Randomize options
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 rounded card-glass hover:bg-opacity-50 hover:border-pink-500 transition-all border border-cyan-800 focus:outline-none';
+                btn.innerHTML = `<span class="font-bold text-neon-blue mr-2">${String.fromCharCode(65+idx)}.</span> ${opt.text}`;
+                btn.onclick = () => handleChoice(opt);
+                container.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(state.timerInterval);
+            state.timer = 10;
+            const text = document.getElementById('timer-text');
+            const bar = document.getElementById('timer-bar');
+            
+            text.textContent = state.timer;
+            bar.style.width = '100%';
+            bar.classList.remove('bg-red-500');
+            bar.classList.add('bg-green-500');
+
+            state.timerInterval = setInterval(() => {
+                state.timer--;
+                text.textContent = state.timer;
+                bar.style.width = `${(state.timer/10)*100}%`;
+                
+                if(state.timer <= 3) {
+                    sfxTick();
+                    bar.classList.replace('bg-green-500', 'bg-red-500');
+                    text.classList.add('text-red-500', 'shake');
+                    setTimeout(()=>text.classList.remove('shake'), 200);
+                }
+
+                if(state.timer <= 0) {
+                    clearInterval(state.timerInterval);
+                    autoFail();
+                }
+            }, 1000);
+        }
+
+        function autoFail() {
+            const q = questions[state.currentQuestion];
+            // Find the withdrawal option
+            const badOpt = q.options.find(o => o.type === 'withdrawal') || q.options[0];
+            handleChoice(badOpt, true); // true = timeout flag
+        }
+
+        function showBadge(text) {
+            if(!state.badges.includes(text)) {
+                state.badges.push(text);
+                const notif = document.getElementById('badge-notification');
+                document.getElementById('badge-text').textContent = text;
+                notif.style.opacity = '1';
+                notif.style.transform = 'translate(-50%, 0)';
+                setTimeout(() => {
+                    notif.style.opacity = '0';
+                    notif.style.transform = 'translate(-50%, -20px)';
+                }, 3000);
+            }
+        }
+
+        function handleChoice(option, isTimeout = false) {
+            clearInterval(state.timerInterval);
+            const q = questions[state.currentQuestion];
+            
+            // Visual & Audio Feedback
+            const pop = document.getElementById('visual-feedback');
+            pop.style.animation = 'none';
+            void pop.offsetWidth; // trigger reflow
+            
+            if(option.points > 0) {
+                sfxDeposit();
+                pop.textContent = `+${option.points}`;
+                pop.className = 'feedback-pop text-green-400 text-neon-blue';
+            } else {
+                sfxWithdrawal();
+                pop.textContent = option.points;
+                pop.className = 'feedback-pop text-red-500 text-neon-pink';
+            }
+            pop.style.animation = 'popUp 1s forwards';
+
+            // Update State
+            state.balances[q.target] += option.points;
+            
+            // Record History
+            state.history.push({
+                day: q.day,
+                context: q.context,
+                choice: isTimeout ? "TERLAMBAT MEMILIH!" : option.text,
+                type: option.type,
+                points: option.points,
+                feedback: option.feedback
+            });
+
+            // Intermediate Badges
+            if(state.currentQuestion === 4) {
+                if(state.balances.boss > 40 && state.balances.peer > 40 && state.balances.team > 40) {
+                    showBadge("Diplomat Stabil (Mid-Week)");
+                }
+            }
+
+            updateHUD();
+
+            // Next Question Delay
+            setTimeout(() => {
+                state.currentQuestion++;
+                if(state.currentQuestion < questions.length) {
+                    renderQuestion();
+                } else {
+                    triggerCrisis();
+                }
+            }, 1200);
+        }
+
+        /* ==================== 6. FRIDAY CRISIS & DEBRIEF ==================== */
+        function triggerCrisis() {
+            showScreen('screen-crisis');
+            stopBGM();
+            
+            // Tense simulation counting
+            let cBoss = 0, cPeer = 0, cTeam = 0;
+            const targetBoss = state.balances.boss;
+            const targetPeer = state.balances.peer;
+            const targetTeam = state.balances.team;
+            const total = targetBoss + targetPeer + targetTeam;
+
+            let interval = setInterval(() => {
+                if(cBoss < targetBoss) cBoss += Math.ceil(targetBoss/10);
+                if(cPeer < targetPeer) cPeer += Math.ceil(targetPeer/10);
+                if(cTeam < targetTeam) cTeam += Math.ceil(targetTeam/10);
+                
+                document.getElementById('cris-boss').textContent = Math.min(cBoss, targetBoss);
+                document.getElementById('cris-peer').textContent = Math.min(cPeer, targetPeer);
+                document.getElementById('cris-team').textContent = Math.min(cTeam, targetTeam);
+                document.getElementById('cris-total').textContent = Math.min(cBoss+cPeer+cTeam, total);
+
+                if(cBoss >= targetBoss && cPeer >= targetPeer && cTeam >= targetTeam) {
+                    clearInterval(interval);
+                    showCrisisResult(total, targetBoss, targetPeer, targetTeam);
+                }
+            }, 100);
+        }
+
+        function showCrisisResult(total, boss, peer, team) {
+            const nar = document.getElementById('crisis-result-narrative');
+            nar.classList.remove('hidden');
+            document.getElementById('btn-debrief').classList.remove('hidden');
+
+            // Logic win/loss Covey
+            const isPerfect = boss >= 60 && peer >= 60 && team >= 60;
+            const isFail = total < 120 || boss < 20 || peer < 20 || team < 20;
+
+            if (isPerfect) {
+                sfxWin();
+                showBadge("Covey Master 💎");
+                nar.className = "mt-6 p-4 rounded bg-green-900/50 border border-green-500 block";
+                nar.innerHTML = `
+                    <h3 class="text-xl text-green-400 font-bold mb-2">PERFECT SURVIVAL!</h3>
+                    <p class="text-sm">Karena tabungan emosi Anda sangat tinggi:</p>
+                    <ul class="text-sm list-disc pl-5 mt-2 space-y-1">
+                        <li><strong>Bos</strong> memaklumi musibah ini dan membantu memberi waktu ekstra ke Klien.</li>
+                        <li><strong>Rekan IT</strong> mengerahkan seluruh timnya untuk bantu backup server tanpa diminta.</li>
+                        <li><strong>Tim Anda</strong> rela lembur di hari Jumat dengan semangat tinggi.</li>
+                    </ul>
+                    <p class="mt-3 font-bold text-neon-blue">Krisis Teratasi. Anda adalah Pemimpin Sejati!</p>
+                `;
+            } else if (isFail) {
+                sfxLose();
+                nar.className = "mt-6 p-4 rounded bg-red-900/50 border border-red-500 block";
+                nar.innerHTML = `
+                    <h3 class="text-xl text-red-400 font-bold mb-2">GAME OVER: BANKRUPT!</h3>
+                    <p class="text-sm">Saldo emosi Anda terlalu rendah untuk menahan krisis ini:</p>
+                    <ul class="text-sm list-disc pl-5 mt-2 space-y-1">
+                        ${boss < 20 ? '<li><strong>Bos</strong> langsung marah besar dan memberikan Surat Peringatan (SP).</li>' : ''}
+                        ${peer < 20 ? '<li><strong>Rekan IT</strong> lepas tangan karena prosedur dan membiarkan Anda sendirian.</li>' : ''}
+                        ${team < 20 ? '<li><strong>Tim Anda</strong> mogok kerja dan menolak lembur karena sudah muak.</li>' : ''}
+                        ${total < 120 && boss>=20 && peer>=20 && team>=20 ? '<li>Tingkat kepercayaan keseluruhan terlalu rendah. Tidak ada yang mau berkorban untuk proyek ini.</li>' : ''}
+                    </ul>
+                    <p class="mt-3 font-bold text-neon-pink">Proyek Gagal Total. Relasi adalah kunci manajemen krisis.</p>
+                `;
+            } else {
+                sfxWin(); // Average win
+                showBadge("Survivor 🛡️");
+                nar.className = "mt-6 p-4 rounded bg-yellow-900/50 border border-yellow-500 block";
+                nar.innerHTML = `
+                    <h3 class="text-xl text-yellow-400 font-bold mb-2">CRISIS AVERTED (BARELY)</h3>
+                    <p class="text-sm">Tabungan emosi Anda cukup pas-pasan. Bos memberi teguran, beberapa rekan mengeluh, tapi tim bersedia membantu sebisa mereka. Proyek telat beberapa hari tapi selamat.</p>
+                    <p class="mt-3 font-bold">Lain kali, perbanyak Setoran Emosi Anda!</p>
+                `;
+            }
+        }
+
+        function goToDebrief() {
+            sfxClick();
+            showScreen('screen-debrief');
+            
+            document.getElementById('debrief-subtitle').textContent = `Agen: ${state.name} | NIK: ${state.nik}`;
+
+            // Badges
+            const badgeContainer = document.getElementById('badges-container');
+            if(state.badges.length === 0) {
+                badgeContainer.innerHTML = '<span class="text-gray-500 text-sm italic">Belum ada lencana. Tingkatkan lagi Setoran Anda!</span>';
+            } else {
+                badgeContainer.innerHTML = state.badges.map(b => `<span class="bg-gray-800 border border-yellow-500 text-yellow-500 px-3 py-1 rounded-full text-xs font-bold shadow-[0_0_5px_#eab308]">${b}</span>`).join('');
+            }
+
+            // History rendering
+            const histContainer = document.getElementById('history-container');
+            histContainer.innerHTML = '';
+            
+            state.history.forEach((h, i) => {
+                const isDeposit = h.points > 0;
+                const html = `
+                    <div class="card-glass p-4 rounded-xl border-l-4 ${isDeposit ? 'border-green-500' : 'border-red-500'} relative">
+                        <div class="absolute -left-[14px] top-4 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isDeposit ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}">
+                            ${isDeposit ? '+' : '-'}
+                        </div>
+                        <div class="text-xs text-gray-400 mb-1">SOAL ${i+1} | ${h.day}</div>
+                        <p class="text-sm mb-2 font-semibold">"${h.context}"</p>
+                        <div class="text-sm bg-gray-900 p-2 rounded mb-2"><strong>Tindakan Anda:</strong> ${h.choice}</div>
+                        <p class="text-xs ${isDeposit ? 'text-green-400' : 'text-red-400'} italic"><strong>Feedback:</strong> ${h.feedback}</p>
+                    </div>
+                `;
+                histContainer.innerHTML += html;
+            });
+        }
+    </script>
+</body>
+</html>
